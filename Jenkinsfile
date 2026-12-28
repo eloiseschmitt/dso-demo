@@ -40,6 +40,19 @@ pipeline {
         }
       }
     }
+    stage('Docker BnP') {
+        steps {
+            container('kaniko') {
+                sh '''
+                    /kaniko/executor \
+                        --dockerfile="$(pwd)/Dockerfile" \
+                        --context="$(pwd)" \
+                        --cache=true \
+                        --destination=docker.io/eloiseschmitt/dso-demo:latest
+                '''
+            }
+        }
+    }
 
     stage('Deploy to Dev') {
       steps {
