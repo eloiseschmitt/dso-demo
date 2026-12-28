@@ -48,7 +48,8 @@ pipeline {
                         --dockerfile="$(pwd)/Dockerfile" \
                         --context="$(pwd)" \
                         --cache=true \
-                        --destination=docker.io/eloiseschmitt/dso-demo:latest
+                        --destination=docker.io/eloiseschmitt/dso-demo:latest \
+                        --force
                 '''
             }
         }
