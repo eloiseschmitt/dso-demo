@@ -4,6 +4,8 @@ metadata:
   labels:
     app: spring-build-ci
 spec:
+  nodeSelector:
+    cloud.google.com/gke-nodepool: standard-pool
   containers:
     - name: maven
       image: maven:alpine
