@@ -20,6 +20,24 @@ pipeline {
     }
     stage('Static Analysis') {
       parallel {
+        stage('Generate SBOM') {
+          steps {
+            container('maven') {
+              sh '''
+                mvn -B org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom
+              '''
+            }
+          }
+          post {
+            success {
+              archiveArtifacts(
+                artifacts: 'target/bom.xml,target/bom.json',
+                fingerprint: true,
+                allowEmptyArchive: false
+              )
+            }
+          }
+        }
         stage('Unit Tests') {
           steps {
             container('maven') {
@@ -102,24 +120,6 @@ pipeline {
               sh 'mvn package -DskipTests'
             }
           }
-        }
-      }
-    }
-    stage('Generate SBOM') {
-      steps {
-        container('maven') {
-          sh '''
-            mvn -B org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom
-          '''
-        }
-      }
-      post {
-        success {
-          archiveArtifacts(
-            artifacts: 'target/bom.xml,target/bom.json',
-            fingerprint: true,
-            allowEmptyArchive: false
-          )
         }
       }
     }
