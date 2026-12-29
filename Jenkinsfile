@@ -30,8 +30,17 @@ pipeline {
         stage('SCA') {
           steps {
             container('maven') {
-              sh 'mvn -version'
-              sh 'mvn -B org.owasp:dependency-check-maven:12.2.2:check'
+              withCredentials([
+                string(
+                  credentialsId: 'nvd-api-key',
+                  variable: 'NVD_API_KEY'
+                )
+              ]) {
+                sh '''
+                  mvn -B org.owasp:dependency-check-maven:12.2.2:check \
+                    -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
+                '''
+              }
             }
           }
           post {
