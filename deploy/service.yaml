@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: dso-demo
+  namespace: dev
+  labels:
+    app: dso-demo
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: dso-demo
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: http
