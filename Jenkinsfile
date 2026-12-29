@@ -18,12 +18,29 @@ pipeline {
         }
       }
     }
-    stage('Test') {
+    stage('Static Analysis') {
       parallel {
         stage('Unit Tests') {
           steps {
             container('maven') {
               sh 'mvn test'
+            }
+          }
+        }
+        stage('SCA') {
+          steps {
+            container('maven') {
+              sh 'mvn -version'
+              sh 'mvn -B org.owasp:dependency-check-maven:12.2.2:check'
+            }
+          }
+          post {
+            always {
+              archiveArtifacts(
+                artifacts: 'target/dependency-check-report.html',
+                fingerprint: true,
+                allowEmptyArchive: false
+              )
             }
           }
         }
