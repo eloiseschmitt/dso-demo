@@ -27,6 +27,27 @@ pipeline {
             }
           }
         }
+        stage('SAST') {
+          steps {
+            container('maven') {
+              sh '''
+                set -eu
+                test -d target/classes
+                mvn -B spotbugs:spotbugs
+                test -s target/spotbugsXml.xml
+              '''
+            }
+          }
+          post {
+            success {
+              archiveArtifacts(
+                artifacts: 'target/spotbugsXml.xml',
+                fingerprint: true,
+                allowEmptyArchive: false
+              )
+            }
+          }
+        }
         stage('SCA') {
           steps {
             container('maven') {
