@@ -53,6 +53,18 @@ pipeline {
             }
           }
         }
+        stage('OSS License Checker') {
+          steps {
+            container('licensefinder') {
+              sh '''
+                ruby --version
+                license_finder --version
+                mvn --version
+                license_finder
+              '''
+            }
+          }
+        }
       }
     }
     stage('Package') {
