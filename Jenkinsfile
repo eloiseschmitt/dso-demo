@@ -56,10 +56,16 @@ pipeline {
         stage('OSS License Checker') {
           steps {
             container('licensefinder') {
-              sh '''
+              sh '''#!/bin/bash --login
+                set -e
+
+                rvm use default
+
                 ruby --version
+                gem --version
                 license_finder --version
                 mvn --version
+
                 license_finder
               '''
             }
