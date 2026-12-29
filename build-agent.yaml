@@ -1,12 +1,16 @@
 apiVersion: v1
 kind: Pod
+
 metadata:
   labels:
     app: spring-build-ci
+
 spec:
   nodeSelector:
     cloud.google.com/gke-nodepool: standard-pool
+
   containers:
+
     - name: maven
       image: maven:3.9.9-eclipse-temurin-17
       command:
@@ -15,21 +19,32 @@ spec:
       volumeMounts:
         - name: m2
           mountPath: /root/.m2/
-    - name: docker-tools
-      image: rmkanda/docker-tools:latest
+
+    - name: trivy
+      image: aquasec/trivy:0.77.0
       command:
-        - cat
+        - sleep
+      args:
+        - 99d
       tty: true
       volumeMounts:
-        - mountPath: /var/run
-          name: docker-sock
-        - mountPath: /tmp/trivycache/
-          name: trivycache
+        - name: trivycache
+          mountPath: /root/.cache/trivy
+
+    - name: dockle
+      image: goodwithtech/dockle:v0.4.15
+      command:
+        - sleep
+      args:
+        - 99d
+      tty: true
+
     - name: trufflehog
       image: rmkanda/trufflehog
       command:
         - cat
       tty: true
+
     - name: kaniko
       image: gcr.io/kaniko-project/executor:v1.6.0-debug
       imagePullPolicy: Always
@@ -41,16 +56,19 @@ spec:
         - name: jenkins-docker-cfg
           mountPath: /kaniko/.docker
           readOnly: true
+
   volumes:
+
     - name: m2
       hostPath:
         path: /tmp/.m2/
-    - name: docker-sock
-      hostPath:
-        path: /var/run
+        type: DirectoryOrCreate
+
     - name: trivycache
       hostPath:
         path: /tmp/trivycache/
+        type: DirectoryOrCreate
+
     - name: jenkins-docker-cfg
       projected:
         sources:

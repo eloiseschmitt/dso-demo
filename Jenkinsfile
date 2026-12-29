@@ -124,20 +124,87 @@ pipeline {
       }
     }
     stage('Docker BnP') {
-        steps {
-            container('kaniko') {
-                sh '''
-                    /kaniko/executor \
-                        --dockerfile="$(pwd)/Dockerfile" \
-                        --context="$(pwd)" \
-                        --cache=true \
-                        --destination=docker.io/eloiseschmitt/dso-demo:hardened-v2 \
-                        --force
-                '''
-            }
-        }
-    }
+      steps {
+        container('kaniko') {
+          sh '''
+            set -eu
 
+            mkdir -p reports
+
+            /kaniko/executor \
+              --dockerfile="$(pwd)/Dockerfile" \
+              --context="$(pwd)" \
+              --cache=true \
+              --destination="docker.io/eloiseschmitt/dso-demo:${GIT_COMMIT}" \
+              --tarPath="$(pwd)/image.tar" \
+              --force
+
+            ls -lh image.tar
+          '''
+        }
+      }
+    }
+    stage('Image Analysis') {
+      parallel {
+
+        stage('Image Linting') {
+          steps {
+            container('dockle') {
+              sh '''
+                set -eu
+
+                dockle --version
+
+                dockle \
+                  --input image.tar \
+                  --format json \
+                  --exit-code 0 \
+                  > reports/dockle-report.json
+              '''
+            }
+          }
+          post {
+            success {
+              archiveArtifacts(
+                artifacts: 'reports/dockle-report.json',
+                fingerprint: true,
+                allowEmptyArchive: false
+              )
+            }
+          }
+        }
+
+        stage('Image Scan') {
+          steps {
+            container('trivy') {
+              sh '''
+                set -eu
+
+                trivy --version
+
+                trivy image \
+                  --input image.tar \
+                  --scanners vuln \
+                  --cache-dir /root/.cache/trivy \
+                  --timeout 15m \
+                  --format json \
+                  --exit-code 0 \
+                  --output reports/trivy-report.json
+              '''
+            }
+          }
+          post {
+            success {
+              archiveArtifacts(
+                artifacts: 'reports/trivy-report.json',
+                fingerprint: true,
+                allowEmptyArchive: false
+              )
+            }
+          }
+        }
+      }
+    }
     stage('Deploy to Dev') {
       steps {
         // TODO
