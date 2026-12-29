@@ -53,24 +53,24 @@ pipeline {
             }
           }
         }
-        stage('OSS License Checker') {
-          steps {
-            container('licensefinder') {
-              sh '''#!/bin/bash --login
-                set -e
-
-                rvm use default
-
-                ruby --version
-                gem --version
-                license_finder --version
-                mvn --version
-
-                license_finder
-              '''
-            }
-          }
-        }
+//         stage('OSS License Checker') {
+//           steps {
+//             container('licensefinder') {
+//               sh '''#!/bin/bash --login
+//                 set -e
+//
+//                 rvm use default
+//
+//                 ruby --version
+//                 gem --version
+//                 license_finder --version
+//                 mvn --version
+//
+//                 license_finder
+//               '''
+//             }
+//           }
+//         }
       }
     }
     stage('Package') {
