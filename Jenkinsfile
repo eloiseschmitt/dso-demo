@@ -104,7 +104,6 @@ pipeline {
             projectName: 'dso-demo',
             projectVersion: '0.0.1-SNAPSHOT',
             artifact: 'target/bom.json',
-            autoCreateProjects: true,
             synchronous: true
           )
         }
