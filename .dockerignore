@@ -1,0 +1,10 @@
+# Exclude everything by default
+**
+
+# Keep only the application artifact
+!target/
+!target/demo-0.0.1-SNAPSHOT.jar
+
+# Docker build configuration
+!Dockerfile
+!.dockerignore

@@ -1,12 +1,16 @@
-FROM maven:3.6-jdk-8
+FROM eclipse-temurin:17-jre-alpine
 
 WORKDIR /app
 
-COPY .  .
+RUN addgroup -S -g 10001 appgroup && \
+    adduser -S -D -H -u 10001 -G appgroup appuser
 
-RUN mvn package -DskipTests && \
-    mv target/demo-0.0.1-SNAPSHOT.jar /run/demo.jar
+COPY target/demo-0.0.1-SNAPSHOT.jar /app/demo.jar
+
+RUN chmod 0444 /app/demo.jar
+
+USER 10001:10001
 
 EXPOSE 8080
 
-CMD java  -jar /run/demo.jar
+ENTRYPOINT ["java", "-jar", "/app/demo.jar"]
