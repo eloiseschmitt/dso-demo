@@ -131,7 +131,7 @@ pipeline {
                         --dockerfile="$(pwd)/Dockerfile" \
                         --context="$(pwd)" \
                         --cache=true \
-                        --destination=docker.io/eloiseschmitt/dso-demo:hardened-v1 \
+                        --destination=docker.io/eloiseschmitt/dso-demo:hardened-v2 \
                         --force
                 '''
             }
