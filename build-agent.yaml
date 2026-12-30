@@ -14,7 +14,9 @@ spec:
     - name: maven
       image: maven:3.9.9-eclipse-temurin-17
       command:
-        - cat
+        - sleep
+      args:
+        - 99d
       tty: true
       volumeMounts:
         - name: m2
@@ -42,7 +44,9 @@ spec:
     - name: trufflehog
       image: rmkanda/trufflehog
       command:
-        - cat
+        - sleep
+      args:
+        - 99d
       tty: true
 
     - name: kaniko
