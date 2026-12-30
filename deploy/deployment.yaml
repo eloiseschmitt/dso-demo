@@ -39,7 +39,7 @@ spec:
 
       containers:
         - name: dso-demo
-          image: docker.io/eloiseschmitt/dso-demo:a8d7f74486ad87b8ff783ad2794cd6f34767ba1e
+          image: docker.io/eloiseschmitt/dso-demo:fdbfe6a1ca6396aac82987e6de53ae7aa0dc9299
           imagePullPolicy: IfNotPresent
 
           ports:
