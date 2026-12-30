@@ -57,7 +57,18 @@ spec:
           mountPath: /kaniko/.docker
           readOnly: true
 
+    - name: argocd
+      image: quay.io/argoproj/argocd:v3.6.7
+      command: ["sleep"]
+      args: ["99d"]
+      volumeMounts:
+        - name: argo-cert
+          mountPath: /etc/argo-cert
+          readOnly: true
   volumes:
+    - name: argo-cert
+      configMap:
+        name: argocd-public-cert
 
     - name: m2
       hostPath:

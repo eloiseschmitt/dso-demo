@@ -6,8 +6,25 @@ pipeline {
       idleMinutes 1
     }
   }
+  options { disableConcurrentBuilds() }
   stages {
+    stage('Identify revision') {
+      steps {
+        container('jnlp') {
+          script {
+            env.SOURCE_SHA = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+            def subject = sh(script: 'git log -1 --format=%s', returnStdout: true).trim()
+            env.PROMOTION_ONLY = (subject ==~ /ci: promote dev [0-9a-f]{40}/ &&
+              sh(script: 'git diff --name-only HEAD^ HEAD', returnStdout: true).trim() == 'deploy/deployment.yaml').toString()
+            if (env.PROMOTION_ONLY == 'true') {
+              echo 'Manifest already published by the preceding build. No new image or commit.'
+            }
+          }
+        }
+      }
+    }
     stage('Build') {
+      when { environment name: 'PROMOTION_ONLY', value: 'false' }
       parallel {
         stage('Compile') {
           steps {
@@ -19,6 +36,7 @@ pipeline {
       }
     }
     stage('Static Analysis') {
+      when { environment name: 'PROMOTION_ONLY', value: 'false' }
       parallel {
         stage('Generate SBOM') {
           steps {
@@ -92,6 +110,7 @@ pipeline {
       }
     }
     stage('SAST') {
+      when { environment name: 'PROMOTION_ONLY', value: 'false' }
       steps {
         container('maven') {
           sh '''
@@ -113,6 +132,7 @@ pipeline {
       }
     }
     stage('Package') {
+      when { environment name: 'PROMOTION_ONLY', value: 'false' }
       parallel {
         stage('Create Jarfile') {
           steps {
@@ -124,6 +144,7 @@ pipeline {
       }
     }
     stage('Docker BnP') {
+      when { environment name: 'PROMOTION_ONLY', value: 'false' }
       steps {
         container('kaniko') {
           sh '''
@@ -135,7 +156,7 @@ pipeline {
               --dockerfile="$(pwd)/Dockerfile" \
               --context="$(pwd)" \
               --cache=true \
-              --destination="docker.io/eloiseschmitt/dso-demo:${GIT_COMMIT}" \
+              --destination="docker.io/eloiseschmitt/dso-demo:${SOURCE_SHA}" \
               --tarPath="$(pwd)/image.tar" \
               --force
 
@@ -145,6 +166,7 @@ pipeline {
       }
     }
     stage('Image Analysis') {
+      when { environment name: 'PROMOTION_ONLY', value: 'false' }
       parallel {
 
         stage('Image Linting') {
@@ -206,9 +228,48 @@ pipeline {
       }
     }
     stage('Deploy to Dev') {
+      when {
+        allOf {
+          branch 'main'
+          environment name: 'PROMOTION_ONLY', value: 'false'
+        }
+      }
+      options { timeout(time: 12, unit: 'MINUTES') }
       steps {
-        // TODO
-        sh "echo done"
+        container('jnlp') {
+          sh '''
+            set -eu
+            file=deploy/deployment.yaml
+            git diff --exit-code HEAD -- "$file"
+            test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+            test "$(grep -c 'image: docker.io/eloiseschmitt/dso-demo:' "$file")" = 1
+            sed -i "s|image: docker.io/eloiseschmitt/dso-demo:[0-9a-f]*$|image: docker.io/eloiseschmitt/dso-demo:$SOURCE_SHA|" "$file"
+            grep -F "image: docker.io/eloiseschmitt/dso-demo:$SOURCE_SHA" "$file"
+            git -c user.name=Jenkins -c user.email=jenkins@localhost commit -m "ci: promote dev $SOURCE_SHA" -- "$file"
+          '''
+          script {
+            env.MANIFEST_SHA = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+          }
+          withCredentials([gitUsernamePassword(credentialsId: 'github-dso-demo-write', gitToolName: 'Default')]) {
+            sh 'git push https://github.com/eloiseschmitt/dso-demo.git HEAD:refs/heads/main'
+          }
+        }
+        container('argocd') {
+          withCredentials([string(credentialsId: 'argocd-jenkins-deployer-token', variable: 'ARGOCD_AUTH_TOKEN')]) {
+            sh '''
+              set +x
+              set -eu
+              export HOME="$(mktemp -d)"
+              trap 'rm -rf "$HOME"' EXIT
+              export ARGOCD_SERVER=argocd-server.argocd.svc:443
+              cert=/etc/argo-cert/server.crt
+              argocd app sync dso-demo --server-crt "$cert" --revision "$MANIFEST_SHA" --timeout 300
+              argocd app wait dso-demo --server-crt "$cert" --sync --health --timeout 300
+              argocd app get dso-demo --server-crt "$cert" -o yaml > "$HOME/status.yaml"
+              grep -F "docker.io/eloiseschmitt/dso-demo:$SOURCE_SHA" "$HOME/status.yaml"
+            '''
+          }
+        }
       }
     }
   }
