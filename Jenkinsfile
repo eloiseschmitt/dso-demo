@@ -272,5 +272,29 @@ pipeline {
         }
       }
     }
+    stage('Dynamic Analysis') {
+      when {
+        allOf {
+          branch 'main'
+          environment name: 'PROMOTION_ONLY', value: 'false'
+        }
+      }
+      parallel {
+        stage('Smoke Test') {
+          steps {
+            container('maven') {
+              retry(3) {
+                sh '''
+                  set -eu
+
+                  java ci/SmokeTest.java \
+                    http://dso-demo.dev.svc.cluster.local:8080/
+                '''
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }
