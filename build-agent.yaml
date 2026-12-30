@@ -74,6 +74,17 @@ spec:
         - name: argo-cert
           mountPath: /etc/argo-cert
           readOnly: true
+    - name: python
+      image: python:3.12-slim
+      command: ["sleep"]
+      args: ["99d"]
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
   volumes:
     - name: argo-cert
       configMap:

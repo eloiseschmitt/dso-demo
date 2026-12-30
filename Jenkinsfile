@@ -23,6 +23,33 @@ pipeline {
         }
       }
     }
+    stage('Kubernetes Compliance') {
+      when { environment name: 'PROMOTION_ONLY', value: 'false' }
+      options { timeout(time: 5, unit: 'MINUTES') }
+      steps {
+        container('python') {
+          sh '''
+            set -eu
+            rm -f k8s-compliance.xml
+            work=$(mktemp -d)
+            trap 'rm -rf "$work"' EXIT
+            export HOME="$work"
+            python -m venv "$work/venv"
+            "$work/venv/bin/python" -m pip install --no-cache-dir --disable-pip-version-check -r ci/requirements.txt
+            "$work/venv/bin/python" -B -m pytest -p no:cacheprovider -q ci/test_kubernetes_compliance.py --junitxml=k8s-compliance.xml
+          '''
+        }
+      }
+      post {
+        always {
+          script {
+            if (fileExists('k8s-compliance.xml')) {
+              junit testResults: 'k8s-compliance.xml'
+            }
+          }
+        }
+      }
+    }
     stage('Build') {
       when { environment name: 'PROMOTION_ONLY', value: 'false' }
       parallel {
