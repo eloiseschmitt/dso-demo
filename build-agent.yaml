@@ -63,8 +63,13 @@ spec:
 
     - name: argocd
       image: quay.io/argoproj/argocd:v3.6.7
-      command: ["sleep"]
-      args: ["99d"]
+      command: [ "sleep" ]
+      args: [ "99d" ]
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        allowPrivilegeEscalation: false
       volumeMounts:
         - name: argo-cert
           mountPath: /etc/argo-cert
