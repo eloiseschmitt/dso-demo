@@ -22,6 +22,7 @@ spec:
         app: dso-demo
 
     spec:
+      serviceAccountName: dso-demo
       automountServiceAccountToken: false
 
       securityContext:
@@ -31,9 +32,14 @@ spec:
         seccompProfile:
           type: RuntimeDefault
 
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+
       containers:
         - name: dso-demo
-          image: docker.io/eloiseschmitt/dso-demo:c23ec6266c51ac79b4c9e8ba035fc33109b9b3cb
+          image: docker.io/eloiseschmitt/dso-demo:702475de8d553a3e98abb6fcd39cc56f3de079e1
           imagePullPolicy: IfNotPresent
 
           ports:
@@ -42,10 +48,16 @@ spec:
               protocol: TCP
 
           securityContext:
+            readOnlyRootFilesystem: true
+            privileged: false
             allowPrivilegeEscalation: false
             capabilities:
               drop:
                 - ALL
+
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
 
           resources:
             requests:
