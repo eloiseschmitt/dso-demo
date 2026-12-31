@@ -20,6 +20,13 @@ spec:
     metadata:
       labels:
         app: dso-demo
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: "dso-demo"
+        vault.hashicorp.com/agent-inject-secret-database: "secret/data/dso-demo/database"
+        vault.hashicorp.com/agent-service-account-token-volume-name: "vault-auth"
+        vault.hashicorp.com/agent-run-as-user: "10001"
+        vault.hashicorp.com/agent-run-as-group: "10001"
 
     spec:
       serviceAccountName: dso-demo
@@ -36,6 +43,14 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 128Mi
+
+        - name: vault-auth
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: vault
+                  expirationSeconds: 3600
+                  path: token
 
       containers:
         - name: dso-demo
